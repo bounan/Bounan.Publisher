@@ -12,3 +12,26 @@ jobs:
   prerelease-checks:
     name: Prerelease Checks
     uses: ./.github/workflows/shared-prerelease-checks.yml
+
+  tag-action-smoke:
+    name: Verify release tag action in dry-run mode
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Calculate a tag without publishing
+        id: tag
+        uses: step-security/github-tag-action@dd2b178882cb75cf859679b69df1e5792d8bd8ed # v7.0.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          tag_prefix: ""
+          force_bump: patch
+          dry_run: "true"
+
+      - name: Require a calculated tag
+        env:
+          TAG: ${{ steps.tag.outputs.new_tag }}
+        run: test -n "$TAG"
