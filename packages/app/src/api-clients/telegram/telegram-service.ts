@@ -101,15 +101,16 @@ export const publishAnime = async (
 
   const headerText = createTextForHeaderPost(animeInfo, dub);
   const photoCaption = headerText.length <= 1024 ? headerText : undefined;
-  const photoPost = posterUrl && photoCaption
-    ? await sendPhoto({
-        chat_id: config.value.telegram.targetGroupId,
-        photo: posterUrl,
-        caption: photoCaption,
-        message_thread_id: threadId,
-        parse_mode: 'HTML',
-      })
-    : undefined;
+  const photoPost =
+    posterUrl && photoCaption
+      ? await sendPhoto({
+          chat_id: config.value.telegram.targetGroupId,
+          photo: posterUrl,
+          caption: photoCaption,
+          message_thread_id: threadId,
+          parse_mode: 'HTML',
+        })
+      : undefined;
   const firstPost = photoPost?.ok
     ? photoPost
     : await sendMessage({
