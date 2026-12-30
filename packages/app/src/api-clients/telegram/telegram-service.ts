@@ -4,6 +4,7 @@
   createForumTopic,
   deleteMessages,
   editMessageCaption,
+  sendMessage,
   sendPhoto,
 } from '@lightweight-clients/telegram-bot-api-lightweight-client';
 
@@ -86,7 +87,7 @@ const sendSingleEpisodeInternal = async (
 export const publishAnime = async (
   animeInfo: ShikiAnimeInfo,
   dub: string,
-  posterUrl: string,
+  posterUrl: string | undefined,
 ): Promise<PublishingResult> => {
   const createdTopic = await createForumTopic({
     chat_id: config.value.telegram.targetGroupId,
@@ -98,15 +99,25 @@ export const publishAnime = async (
 
   const threadId = createdTopic.result.message_thread_id;
 
-  // Telegram has a limit of 1024 characters for the caption
-  const firstPostText = createTextForHeaderPost(animeInfo, dub).substring(0, 1024);
-  const firstPost = await sendPhoto({
-    chat_id: config.value.telegram.targetGroupId,
-    photo: posterUrl,
-    caption: firstPostText,
-    message_thread_id: threadId,
-    parse_mode: 'HTML',
-  });
+  const headerText = createTextForHeaderPost(animeInfo, dub);
+  const photoCaption = headerText.length <= 1024 ? headerText : undefined;
+  const photoPost = posterUrl && photoCaption
+    ? await sendPhoto({
+        chat_id: config.value.telegram.targetGroupId,
+        photo: posterUrl,
+        caption: photoCaption,
+        message_thread_id: threadId,
+        parse_mode: 'HTML',
+      })
+    : undefined;
+  const firstPost = photoPost?.ok
+    ? photoPost
+    : await sendMessage({
+        chat_id: config.value.telegram.targetGroupId,
+        text: headerText,
+        message_thread_id: threadId,
+        parse_mode: 'HTML',
+      });
   if (!firstPost.ok) {
     throw new Error(JSON.stringify(firstPost));
   }
@@ -115,7 +126,7 @@ export const publishAnime = async (
     threadId: threadId,
     headerMessageInfo: {
       messageId: firstPost.result.message_id,
-      hash: hashCode(firstPostText),
+      hash: hashCode(headerText),
     },
   };
 };
