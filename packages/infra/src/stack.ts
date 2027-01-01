@@ -55,8 +55,6 @@ export class Stack extends cfn.Stack {
       schedule: events.Schedule.cron({ hour: '9', minute: '0' }),
     });
     dailyRule.addTarget(new eventsTargets.LambdaFunction(scheduleLambda));
-
-    this.out('Config', config);
   }
 
   private createCalendarStateParameter(): ssm.StringParameter {
@@ -166,11 +164,6 @@ export class Stack extends cfn.Stack {
       parameterName: '/bounan/publisher/runtime-config',
       stringValue: JSON.stringify(value, null, 2),
     });
-  }
-
-  private out(key: string, value: object | string): void {
-    const output = typeof value === 'string' ? value : JSON.stringify(value);
-    new cfn.CfnOutput(this, key, { value: output });
   }
 }
 
